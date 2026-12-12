@@ -23,6 +23,8 @@ select,input[type=number],input[type=text],textarea{font:inherit;color:var(--ink
 .scroll{max-height:420px;overflow:auto}
 .bar{height:8px;background:#eceff4;border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--ac)}
 #cmBody{width:100%;margin-top:8px;resize:vertical;padding:8px}
+.cm .del{float:right;border:0;background:none;color:var(--mut);font-size:12px;cursor:pointer;padding:0 2px}
+.cm .del:hover{color:#c0392b;text-decoration:underline}
 .btn{font:inherit;font-weight:600;color:#fff;background:var(--ac);border:0;border-radius:8px;padding:7px 16px;cursor:pointer}
 .btn:disabled{opacity:.5;cursor:default}
 .cm{border-top:1px solid var(--line);padding:10px 0}
@@ -47,7 +49,7 @@ select,input[type=number],input[type=text],textarea{font:inherit;color:var(--ink
 </div>
 <div class="card" id="cm"><h2>제작자에게 한마디</h2>
 <div class="sub">오류 제보, 빠진 과목, 건의, 응원 모두 환영해요. 여기 쓴 글은 <b>모두에게 공개</b>되고, 성적표 내용은 절대 함께 전송되지 않아요.</div>
-<div class="row" style="margin-top:10px"><input id="cmName" type="text" maxlength="20" placeholder="닉네임 (비우면 익명)" style="width:170px"><select id="cmYr"><option value="">학번 (선택)</option></select></div>
+<div class="row" style="margin-top:10px"><input id="cmName" type="text" maxlength="20" placeholder="닉네임 (비우면 익명)" style="width:170px"><select id="cmYr"><option value="">학번 (선택)</option></select><input id="cmPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="삭제용 비밀번호 숫자 4자리" style="width:200px"></div>
 <textarea id="cmBody" maxlength="500" rows="3" placeholder="예: 22학번인데 ○○ 과목이 공학소양으로 안 잡혀요 (성적표상 과목명: ○○○)"></textarea>
 <div class="row" style="margin-top:6px"><button id="cmSend" class="btn">남기기</button><span id="cmMsg" class="sub"></span><span id="cmCount" class="sub" style="margin-left:auto">0 / 500</span></div>
 <div id="cmList" style="margin-top:12px"></div></div>
@@ -220,24 +222,43 @@ async function loadComments(){
     const r=await fetch(`${SB_URL}/rest/v1/comments?select=id,name,cohort,body,reply,created_at&order=created_at.desc&limit=200`,{headers:SB_HEAD});
     if(!r.ok)throw new Error(r.status);
     const a=await r.json();
-    $('cmList').innerHTML=a.length?`<div class="sub" style="margin-bottom:4px">댓글 ${a.length}개</div>`+a.map(c=>`<div class="cm"><div class="who">${esc(c.name||'익명')}${c.cohort?` · ${esc(c.cohort)}학번`:''}<span class="when">${when(c.created_at)}</span></div><div class="body">${esc(c.body)}</div>${c.reply?`<div class="rep"><b>제작자 답글</b>${esc(c.reply)}</div>`:''}</div>`).join(''):'<div class="sub">아직 댓글이 없어요. 첫 한마디를 남겨주세요.</div>';
+    $('cmList').innerHTML=a.length?`<div class="sub" style="margin-bottom:4px">댓글 ${a.length}개</div>`+a.map(c=>`<div class="cm"><button class="del" data-id="${+c.id}" title="내 댓글 삭제">삭제</button><div class="who">${esc(c.name||'익명')}${c.cohort?` · ${esc(c.cohort)}학번`:''}<span class="when">${when(c.created_at)}</span></div><div class="body">${esc(c.body)}</div>${c.reply?`<div class="rep"><b>제작자 답글</b>${esc(c.reply)}</div>`:''}</div>`).join(''):'<div class="sub">아직 댓글이 없어요. 첫 한마디를 남겨주세요.</div>';
   }catch(e){$('cmList').innerHTML='<div class="sub">댓글을 불러오지 못했어요. 계산기는 그대로 쓸 수 있어요.</div>';}
 }
 $('cmSend').onclick=async()=>{
   const body=$('cmBody').value.trim();
   if(!body){$('cmMsg').textContent='내용을 적어주세요.';return;}
+  const pin=$('cmPin').value;
+  if(!/^[0-9]{4}$/.test(pin)){$('cmMsg').textContent='삭제용 비밀번호를 숫자 4자리로 적어주세요.';return;}
   let last=0;try{last=+localStorage.getItem('cmLast')||0;}catch(e){}
   if(Date.now()-last<COOLDOWN){$('cmMsg').textContent='잠시 후에 다시 남겨주세요.';return;}
   $('cmSend').disabled=true;$('cmMsg').textContent='보내는 중…';
   try{
-    // 사용자가 입력한 닉네임·학번·내용만 보내요. 성적표 데이터는 보내지 않아요.
-    const r=await fetch(`${SB_URL}/rest/v1/comments`,{method:'POST',headers:{...SB_HEAD,Prefer:'return=minimal'},body:JSON.stringify({name:$('cmName').value.trim().slice(0,20)||null,cohort:$('cmYr').value||null,body:body.slice(0,500)})});
-    if(!r.ok)throw new Error(r.status);
+    // 사용자가 입력한 닉네임·학번·내용·비밀번호만 보내요. 성적표 데이터는 보내지 않아요.
+    // 비밀번호는 서버에서 bcrypt 해시로만 저장돼요.
+    const r=await fetch(`${SB_URL}/rest/v1/rpc/add_comment`,{method:'POST',headers:SB_HEAD,body:JSON.stringify({p_name:$('cmName').value.trim().slice(0,20)||null,p_cohort:$('cmYr').value||null,p_body:body.slice(0,500),p_pin:pin})});
+    if(!r.ok){let m='';try{m=(await r.json()).message||'';}catch(e){}throw new Error(m);}
     try{localStorage.setItem('cmLast',String(Date.now()));}catch(e){}
-    $('cmBody').value='';$('cmCount').textContent='0 / 500';$('cmMsg').textContent='고마워요! 남겨졌어요.';
+    $('cmBody').value='';$('cmPin').value='';$('cmCount').textContent='0 / 500';$('cmMsg').textContent='고마워요! 남겨졌어요.';
     loadComments();
-  }catch(e){$('cmMsg').textContent='보내지 못했어요. 잠시 후 다시 시도해 주세요.';}
+  }catch(e){$('cmMsg').textContent=/[가-힣]/.test(e.message)?e.message:'보내지 못했어요. 잠시 후 다시 시도해 주세요.';}
   finally{$('cmSend').disabled=false;}
 };
+$('cmList').addEventListener('click',async ev=>{
+  const b=ev.target.closest('.del');if(!b)return;
+  const pin=prompt('댓글을 쓸 때 정한 비밀번호 4자리를 입력하세요.');
+  if(pin===null)return;
+  if(!/^[0-9]{4}$/.test(pin)){alert('비밀번호는 숫자 4자리예요.');return;}
+  b.disabled=true;
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/rpc/delete_comment`,{method:'POST',headers:SB_HEAD,body:JSON.stringify({p_id:+b.dataset.id,p_pin:pin})});
+    if(!r.ok)throw new Error(r.status);
+    const res=await r.json();
+    const M={ok:'삭제했어요.',wrong:'비밀번호가 틀렸어요.',locked:'비밀번호를 5번 틀려서 이 댓글은 직접 삭제할 수 없어요. 삭제가 필요하면 새 댓글로 알려주세요.',nopin:'비밀번호 없이 쓴 예전 댓글이라 직접 삭제할 수 없어요. 새 댓글로 알려주세요.',notfound:'이미 지워진 댓글이에요.'};
+    alert(M[res]||'삭제하지 못했어요.');
+    if(res==='ok'||res==='notfound')loadComments();
+  }catch(e){alert('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');}
+  finally{b.disabled=false;}
+});
 loadComments();
 </script></body></html>
