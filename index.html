@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>컴퓨터과학부 졸업요건 계산기 (21~26학번)</title>
+<title>컴퓨터과학부 졸업요건 계산기 · 평점 시뮬레이터 (21~26학번)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{color-scheme:light;--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#e4e7ec;--ac:#2456d6;--ok:#0e8a4f;--warn:#b54708;--bad:#c01048}
@@ -33,7 +33,7 @@ select,input[type=number],input[type=text],textarea{font:inherit;color:var(--ink
 .cm .rep{margin-top:6px;padding:8px 10px;background:#f2f5fc;border-radius:8px;font-size:14px;white-space:pre-wrap;word-break:break-word}
 .cm .rep b{color:var(--ac);font-size:12px;display:block}
 </style></head><body><div class="wrap">
-<h1>컴퓨터과학부 졸업요건 계산기</h1>
+<h1>컴퓨터과학부 졸업요건 계산기 <span style="white-space:nowrap">· 평점 시뮬레이터</span></h1>
 <div class="sub">서울시립대 컴퓨터과학부 · 2021~2026학번 컴퓨터과학부 교과과정 기준 · 성적표 파일은 이 브라우저 안에서만 처리되고 어디에도 전송되지 않아요</div>
 <div class="card" style="border-color:#f0c36d;background:#fffaf0"><b>※ 2026년에 공개된 교과과정·컴퓨터과학심화 안내서 기준이에요.</b> 2027년 컴퓨터과학심화 안내서가 나오면 졸업요건이 바뀌어 이 계산기 결과와 달라질 수 있어요.</div>
 <div class="card"><h2>1. 입학년도 선택</h2><div class="row"><label>입학년도(학번) <select id="yr"></select></label></div><div class="note">선택한 해의 컴퓨터과학부 교과과정(전공필수·전공선택·개설 학기·과목명)이 반영돼요. 졸업학점 130, 전공 60학점 기준이에요.</div></div><div class="card"><h2>2. 성적표 올리기</h2><div id="drop" class="drop"><b>성적표 엑셀(.xlsx)을 여기에 놓거나 눌러서 선택</b><div class="sub">대학행정 &gt; 수업/성적 &gt; 성적표조회 &gt; 전체성적조회에서 다운받은 엑셀파일을 올리면 돼요</div><input id="file" type="file" accept=".xlsx,.xls,.csv" hidden></div><div id="err" class="need"></div></div>
