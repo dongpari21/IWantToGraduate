@@ -15,8 +15,8 @@
 
 ## 댓글 설정
 1. 수파베이스 프로젝트 생성 → SQL Editor에서 `supabase.sql` 실행
-2. Project Settings → API의 Project URL, anon public 키를 `index.html`의 `SB_URL`, `SB_KEY`에 입력
-   (service_role 키는 절대 넣지 말 것)
+2. Project Settings → API Keys의 Project URL, **Publishable key**(`sb_publishable_…`)를 `index.html`의 `SB_URL`, `SB_KEY`에 입력
+   (Secret key `sb_secret_…`는 절대 넣지 말 것. 예전 anon/service_role 키는 2027년 초 폐지 예정이라 쓰지 않음)
 3. 답글은 Table Editor의 `reply` 칸에, 숨기기는 `hidden`을 true로
 
 ## 배포

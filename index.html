@@ -197,12 +197,14 @@ function render(){
 
 /* ===== 제작자에게 한마디 (댓글) =====
    아래 두 값만 본인 수파베이스 프로젝트 값으로 바꾸면 돼요.
-   (수파베이스 > Project Settings > API 에서 Project URL, anon public 키)
-   anon 키는 공개돼도 괜찮은 키예요. 권한은 supabase.sql의 보안 규칙(RLS)이 막아줘요.
-   service_role 키는 절대 여기에 넣지 마세요. */
+   (수파베이스 > Project Settings > API Keys 에서 Project URL, Publishable key)
+   Publishable key(sb_publishable_…)는 공개돼도 괜찮은 키예요. 권한은 supabase.sql의 보안 규칙(RLS)이 막아줘요.
+   Secret key(sb_secret_…)는 절대 여기에 넣지 마세요. RLS를 무시하는 관리자 키예요.
+   새 키는 JWT가 아니라서 apikey 헤더로만 보내요(Authorization: Bearer 에 넣지 않음). */
 const SB_URL='https://YOUR-PROJECT-ID.supabase.co';
-const SB_KEY='YOUR-ANON-PUBLIC-KEY';
-const SB_HEAD={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'};
+const SB_KEY='sb_publishable_YOUR-KEY';
+const SB_HEAD={apikey:SB_KEY,'Content-Type':'application/json'};
+const SB_READY=!SB_URL.includes('YOUR-PROJECT')&&SB_KEY.startsWith('sb_publishable_')&&!SB_KEY.includes('YOUR-KEY');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COOLDOWN=30000;
 $('cmYr').innerHTML+=YEARS.map(y=>`<option value="${y.slice(2)}">${y.slice(2)}학번</option>`).join('');
@@ -213,7 +215,7 @@ function when(iso){
   return d.toLocaleDateString('ko-KR');
 }
 async function loadComments(){
-  if(SB_URL.includes('YOUR-PROJECT')){$('cmList').innerHTML='<div class="sub">댓글 기능 준비 중이에요.</div>';$('cmSend').disabled=true;return;}
+  if(!SB_READY){$('cmList').innerHTML='<div class="sub">댓글 기능 준비 중이에요.</div>';$('cmSend').disabled=true;return;}
   try{
     const r=await fetch(`${SB_URL}/rest/v1/comments?select=id,name,cohort,body,reply,created_at&order=created_at.desc&limit=200`,{headers:SB_HEAD});
     if(!r.ok)throw new Error(r.status);
