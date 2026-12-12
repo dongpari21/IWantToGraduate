@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>컴퓨터과학부 졸업요건 계산기 (21~26학번)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{color-scheme:light;--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#e4e7ec;--ac:#2456d6;--ok:#0e8a4f;--warn:#b54708;--bad:#c01048}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"Pretendard","Noto Sans KR",system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:8px 0 4px}h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.drop{border:2px dashed #b9c3d6;border-radius:12px;padding:28px;text-align:center;cursor:pointer;background:#fbfcfe}
+.drop.on{border-color:var(--ac);background:#eef3ff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.k b{display:block;font-size:22px}.k span{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+.ok{color:var(--ok);font-weight:600}.need{color:var(--bad);font-weight:600}.warn{color:var(--warn);font-weight:600}
+.chip{display:inline-block;padding:1px 8px;border-radius:99px;background:#eef1f6;font-size:12px;margin:2px 3px 2px 0}
+select,input[type=number],input[type=text],textarea{font:inherit;color:var(--ink);padding:4px 6px;border:1px solid #cfd5df;border-radius:6px;background:#fff;color-scheme:light}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.note{font-size:12.5px;color:var(--mut);margin-top:8px}
+.scroll{max-height:420px;overflow:auto}
+.bar{height:8px;background:#eceff4;border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--ac)}
+#cmBody{width:100%;margin-top:8px;resize:vertical;padding:8px}
+.btn{font:inherit;font-weight:600;color:#fff;background:var(--ac);border:0;border-radius:8px;padding:7px 16px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.cm{border-top:1px solid var(--line);padding:10px 0}
+.cm .who{font-size:13px;font-weight:600}.cm .when{font-size:12px;color:var(--mut);margin-left:6px;font-weight:400}
+.cm .body{margin-top:3px;white-space:pre-wrap;word-break:break-word}
+.cm .rep{margin-top:6px;padding:8px 10px;background:#f2f5fc;border-radius:8px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.cm .rep b{color:var(--ac);font-size:12px;display:block}
+</style></head><body><div class="wrap">
+<h1>컴퓨터과학부 졸업요건 계산기</h1>
+<div class="sub">서울시립대 컴퓨터과학부 · 2021~2026학번 컴퓨터과학부 교과과정 기준 · 성적표 파일은 이 브라우저 안에서만 처리되고 어디에도 전송되지 않아요</div>
+<div class="card" style="border-color:#f0c36d;background:#fffaf0"><b>※ 2026년에 공개된 교과과정·컴퓨터과학심화 안내서 기준이에요.</b> 2027년 컴퓨터과학심화 안내서가 나오면 졸업요건이 바뀌어 이 계산기 결과와 달라질 수 있어요.</div>
+<div class="card"><h2>1. 입학년도 선택</h2><div class="row"><label>입학년도(학번) <select id="yr"></select></label></div><div class="note">선택한 해의 컴퓨터과학부 교과과정(전공필수·전공선택·개설 학기·과목명)이 반영돼요. 졸업학점 130, 전공 60학점 기준이에요.</div></div><div class="card"><h2>2. 성적표 올리기</h2><div id="drop" class="drop"><b>성적표 엑셀(.xlsx)을 여기에 놓거나 눌러서 선택</b><div class="sub">대학행정 &gt; 수업/성적 &gt; 성적표조회 &gt; 전체성적조회에서 다운받은 엑셀파일을 올리면 돼요</div><input id="file" type="file" accept=".xlsx,.xls,.csv" hidden></div><div id="err" class="need"></div></div>
+<div id="out" hidden>
+<div class="card"><h2>한눈에 보기</h2><div class="grid" id="kpi"></div></div>
+<div class="card"><h2>졸업요건 체크</h2><div class="scroll" style="max-height:none"><table id="req"></table></div><div class="note">공학소양·MSC·설계 과목 목록은 문서와 대화 내용을 바탕으로 한 근사치예요. 최종 졸업 여부는 학사정보 졸업사정으로 확인하세요.</div></div>
+<div class="card"><h2>앞으로 들어야 할 것</h2><div id="todo"></div></div>
+<div class="card"><h2>평점 시뮬레이션: 학점포기 · 재수강</h2>
+<div class="row"><label>재수강 목표 등급 <select id="tg"></select></label><label>남은 신규 학점 <input id="nc" type="number" min="0" max="60" style="width:70px"></label><label>신규 평균 등급 <select id="ng"></select></label></div>
+<div class="note">학점포기는 최대 6학점(F 포함)이고, 포기하면 평점·취득학점에서 모두 빠져요. 재수강은 C+ 이하 과목만 가능하고(B0부터는 불가), 새 성적으로 대체돼요.</div>
+<div class="scroll" style="margin-top:8px"><table id="tbl"></table></div></div>
+<div class="note">참고용 계산기예요. 졸업 여부의 최종 판단은 학과·학사팀과 학사정보 졸업사정 결과를 따르세요.</div>
+</div>
+<div class="card" id="cm"><h2>제작자에게 한마디</h2>
+<div class="sub">오류 제보, 빠진 과목, 건의, 응원 모두 환영해요. 여기 쓴 글은 <b>모두에게 공개</b>되고, 성적표 내용은 절대 함께 전송되지 않아요.</div>
+<div class="row" style="margin-top:10px"><input id="cmName" type="text" maxlength="20" placeholder="닉네임 (비우면 익명)" style="width:170px"><select id="cmYr"><option value="">학번 (선택)</option></select></div>
+<textarea id="cmBody" maxlength="500" rows="3" placeholder="예: 22학번인데 ○○ 과목이 공학소양으로 안 잡혀요 (성적표상 과목명: ○○○)"></textarea>
+<div class="row" style="margin-top:6px"><button id="cmSend" class="btn">남기기</button><span id="cmMsg" class="sub"></span><span id="cmCount" class="sub" style="margin-left:auto">0 / 500</span></div>
+<div id="cmList" style="margin-top:12px"></div></div>
+<div style="margin-top:28px;text-align:center;font-size:11px;color:#98a2b3">made by dongpal</div></div>
+<script>
+const GP={'A+':4.5,'A0':4.0,'A':4.0,'B+':3.5,'B0':3.0,'B':3.0,'C+':2.5,'C0':2.0,'C':2.0,'D+':1.5,'D0':1.0,'D':1.0,'F':0};
+const GRADES=['A+','A0','B+','B0','C+','C0','D+','D0','F'];
+const norm=s=>String(s==null?'':s).replace(/\s/g,'').replace(/Ⅲ|III/g,'3').replace(/Ⅱ|II/g,'2').replace(/Ⅰ|I/g,'1').replace(/[·ㆍ]/g,'');
+const ALIAS={'컴퓨터과학개론':'컴퓨터개론','문제해결기법':'인터넷프로그래밍및실습','컴퓨터비전':'프로그래밍입문','데이터중심머신러닝':'데이터베이스설계','수치해석':'수리모형과미분방정식','멀티모달AI':'수리모형과미분방정식','지능형소프트웨어설계':'모바일소프트웨어설계','UOS현장실습1':'공과대학현장실습1'};
+const canon=s=>{const n=norm(s);return ALIAS[n]||n;};
+const L=a=>new Set(a.map(canon));
+const REQ_LIB=[['대학영어(S)',2],['대학영어(W)',2],['과학기술글쓰기',2],['의사결정과토론',2]];
+const ENG=[['공학도의창업과경영',2],['데이터분석기초',3],['공학소양세미나',2],['통신공학',1],['공학연구인턴십',2],['공학문제해결을위한컴퓨팅사고력',3],['공학기술과사회',2],['과학기술과지식재산',2],['공학기술과윤리',2],['영화를활용한생각의기술',2]];
+const MATH=L(['수학1','수학2','대학수학1','대학수학2','이산수학','확률과통계','선형대수','선형대수학','수리모형과미분방정식']);
+const SCI=L(['대학물리학및실험1','대학물리학및실험2','대학생물학및실험1','대학생물학및실험2','대학화학및실험1','대학화학및실험2','물리학및실험1','물리학및실험2','일반물리학및실습','생물학및실험1','생물학및실험2','일반생물학및실습','일반생물학및실험','화학및실험1','화학및실험2','일반화학및실습','일반화학및실험','일반화학및실험1','일반화학및실험2']);
+const DESIGN_ELEM=L(['운영체제','컴퓨터통신','인공지능','소프트웨어공학','소프트웨어응용','임베디드시스템설계','마이크로프로세서설계및실습','데이터베이스설계','모바일소프트웨어설계','멀티프로세서컴퓨팅']);
+const DATA={"2021":[["학업설계상담Ⅰ","필","1-1",0],["컴퓨터개론","선","1-1",3],["프로그래밍입문","선","1-1",3],["C언어및실습","필","1-2",3],["창의공학기초설계","필","1-2",3],["학업설계상담Ⅱ","필","1-2",0],["이산수학","필","2-1",3],["객체지향프로그래밍및실습","선","2-1",3],["선형대수","선","2-1",3],["확률과통계","선","2-1",3],["멀티미디어응용","선","2-1",3],["논리회로및실습","필","2-1",3],["데이터통신","선","2-2",3],["자료구조","필","2-2",3],["프로그래밍언어론","선","2-2",3],["인터넷프로그래밍및실습","선","2-2",3],["수리모형과미분방정식","선","2-2",3],["유닉스프로그래밍","선","2-2",3],["운영체제","필","3-1",3],["컴퓨터알고리즘","선","3-1",3],["화일처리론","선","3-1",3],["컴퓨터통신","선","3-1",3],["컴퓨터보안","선","3-1",3],["컴퓨터구조론","선","3-1",3],["윈도우즈프로그래밍","선","3-1",3],["소프트웨어공학","필","3-2",3],["데이터베이스","선","3-2",3],["인공지능","선","3-2",3],["소프트웨어응용","선","3-2",3],["임베디드시스템설계","선","3-2",3],["마이크로프로세서설계및실습","선","3-2",3],["컴파일러구성","선","4-1",3],["데이터베이스설계","선","4-1",3],["멀티미디어개론","선","4-1",3],["모바일소프트웨어설계","선","4-1",3],["멀티프로세서컴퓨팅","선","4-1",3],["웹정보시스템","선","4-1",3],["컴퓨터그래픽스","선","4-2",3],["IT벤쳐창업실무","선","4-2",3],["네트워크보안","선","4-2",3],["컴퓨터과학종합설계","필","4-1,2",3],["졸업작품","필","4-1,2",0],["글로벌자기주도연구Ⅰ","선","2-1,2",3],["글로벌자기주도연구Ⅱ","선","2-1,2",3],["글로벌자기주도연구Ⅲ","선","2-1,2",3]],"2022":[["학업설계상담Ⅰ","필","1-1",0],["컴퓨터개론","선","1-1",3],["프로그래밍입문","선","1-1",3],["C언어및실습","필","1-2",3],["창의공학기초설계","필","1-2",3],["학업설계상담Ⅱ","필","1-2",0],["이산수학","필","2-1",3],["객체지향프로그래밍및실습","선","2-1",3],["선형대수","선","2-1",3],["확률과통계","선","2-1",3],["멀티미디어응용","선","2-1",3],["논리회로및실습","필","2-1",3],["데이터통신","선","2-2",3],["자료구조","필","2-2",3],["프로그래밍언어론","선","2-2",3],["인터넷프로그래밍및실습","선","2-2",3],["수리모형과미분방정식","선","2-2",3],["유닉스프로그래밍","선","2-2",3],["운영체제","필","3-1",3],["컴퓨터알고리즘","선","3-1",3],["화일처리론","선","3-1",3],["컴퓨터통신","선","3-1",3],["컴퓨터보안","선","3-1",3],["컴퓨터구조론","선","3-1",3],["윈도우즈프로그래밍","선","3-1",3],["소프트웨어공학","필","3-2",3],["데이터베이스","선","3-2",3],["인공지능","선","3-2",3],["소프트웨어응용","선","3-2",3],["임베디드시스템설계","선","3-2",3],["마이크로프로세서설계및실습","선","3-2",3],["컴파일러구성","선","4-1",3],["데이터베이스설계","선","4-1",3],["멀티미디어개론","선","4-1",3],["모바일소프트웨어설계","선","4-1",3],["멀티프로세서컴퓨팅","선","4-1",3],["웹정보시스템","선","4-1",3],["컴퓨터그래픽스","선","4-2",3],["IT벤쳐창업실무","선","4-2",3],["네트워크보안","선","4-2",3],["컴퓨터과학종합설계","필","4-1,2",3],["졸업작품","필","4-1,2",0],["연구인턴십Ⅰ","선","3-1,2",3],["연구인턴십Ⅱ","선","3-1,2",3],["연구인턴십Ⅲ","선","3-1,2",3],["연구인턴십Ⅳ","선","3-1,2",3],["연구인턴십Ⅴ","선","3-1,2",3],["자기주도연구Ⅰ","선","3-1,2",3],["자기주도연구Ⅱ","선","3-1,2",3],["자기주도연구Ⅲ","선","3-1,2",3],["공과대학현장실습Ⅰ","선","3-1,2",3],["글로벌자기주도연구Ⅰ","선","2-1,2",3],["글로벌자기주도연구Ⅱ","선","2-1,2",3],["글로벌자기주도연구Ⅲ","선","2-1,2",3]],"2023":[["학업설계상담Ⅰ","필","1-1",0],["프로그래밍입문","선","1-1",3],["C언어및실습","필","1-2",3],["창의공학기초설계","필","1-2",3],["학업설계상담Ⅱ","필","1-2",0],["이산수학","필","2-1",3],["객체지향프로그래밍및실습","선","2-1",3],["선형대수","선","2-1",3],["확률과통계","선","2-1",3],["멀티미디어응용","선","2-1",3],["논리회로및실습","필","2-1",3],["데이터통신","선","2-2",3],["자료구조","필","2-2",3],["프로그래밍언어론","선","2-2",3],["인터넷프로그래밍및실습","선","2-2",3],["유닉스프로그래밍","선","2-2",3],["운영체제","필","3-1",3],["컴퓨터알고리즘","선","3-1",3],["화일처리론","선","3-1",3],["컴퓨터통신","선","3-1",3],["컴퓨터보안","선","3-1",3],["컴퓨터구조론","선","3-1",3],["윈도우즈프로그래밍","선","3-1",3],["소프트웨어공학","필","3-2",3],["데이터베이스","선","3-2",3],["인공지능","선","3-2",3],["소프트웨어응용","선","3-2",3],["임베디드시스템설계","선","3-2",3],["마이크로프로세서설계및실습","선","3-2",3],["컴파일러구성","선","4-1",3],["데이터베이스설계","선","4-1",3],["멀티미디어개론","선","4-1",3],["멀티프로세서컴퓨팅","선","4-1",3],["웹정보시스템","선","4-1",3],["컴퓨터그래픽스","선","4-2",3],["IT벤쳐창업실무","선","4-2",3],["네트워크보안","선","4-2",3],["지능형소프트웨어설계","선","4-1",3],["수치해석","선","2-2",3],["컴퓨터과학개론","선","1-1",3],["컴퓨터과학종합설계","필","4-1,2",3],["졸업작품","필","4-1,2",0],["연구인턴십Ⅰ","선","3-1,2",3],["연구인턴십Ⅱ","선","3-1,2",3],["연구인턴십Ⅲ","선","3-1,2",3],["연구인턴십Ⅳ","선","3-1,2",3],["연구인턴십Ⅴ","선","3-1,2",3],["자기주도연구Ⅰ","선","3-1,2",3],["자기주도연구Ⅱ","선","3-1,2",3],["자기주도연구Ⅲ","선","3-1,2",3],["공과대학현장실습Ⅰ","선","계절/학기",3],["글로벌자기주도연구Ⅰ","선","2-1,2",3],["글로벌자기주도연구Ⅱ","선","2-1,2",3],["글로벌자기주도연구Ⅲ","선","2-1,2",3],["공과대학대체실습Ⅰ","선","계절/학기",3]],"2024":[["C언어및실습","필","1-2",3],["UOS대체실습Ⅰ","선","계절/학기",3],["UOS현장실습Ⅰ","선","계절/학기",3],["창의공학기초설계","필","1-2",3],["컴퓨터과학개론","선","1-1",3],["프로그래밍입문","선","1-1",3],["학업설계상담Ⅰ","필","1-1",0],["학업설계상담Ⅱ","필","1-2",0],["객체지향프로그래밍및실습","선","2-1",3],["글로벌자기주도연구Ⅰ","선","2-1,2",3],["글로벌자기주도연구Ⅱ","선","2-1,2",3],["글로벌자기주도연구Ⅲ","선","2-1,2",3],["논리회로및실습","필","2-1",3],["데이터통신","선","2-2",3],["멀티미디어응용","선","2-1",3],["선형대수","선","2-1",3],["수치해석","선","2-2",3],["유닉스프로그래밍","선","2-2",3],["이산수학","필","2-1",3],["인터넷프로그래밍및실습","선","2-2",3],["자료구조","필","2-2",3],["프로그래밍언어론","선","2-2",3],["확률과통계","선","2-1",3],["데이터베이스","선","3-2",3],["마이크로프로세서설계및실습","선","3-2",3],["소프트웨어공학","필","3-2",3],["소프트웨어응용","선","3-2",3],["운영체제","필","3-1",3],["윈도우즈프로그래밍","선","3-1",3],["인공지능","선","3-2",3],["임베디드시스템설계","선","3-2",3],["컴퓨터구조론","선","3-1",3],["컴퓨터보안","선","3-1",3],["컴퓨터알고리즘","선","3-1",3],["컴퓨터통신","선","3-1",3],["화일처리론","선","3-1",3],["네트워크보안","선","4-2",3],["데이터베이스설계","선","4-1",3],["멀티미디어개론","선","4-1",3],["멀티프로세서컴퓨팅","선","4-1",3],["웹정보시스템","선","4-1",3],["졸업작품","필","4-1,2",0],["지능형소프트웨어설계","선","4-1",3],["컴파일러구성","선","4-1",3],["컴퓨터과학종합설계","필","4-1,2",3],["컴퓨터그래픽스","선","4-2",3],["연구인턴십Ⅰ","선","3-1,2",3],["연구인턴십Ⅱ","선","3-1,2",3],["연구인턴십Ⅲ","선","3-1,2",3],["연구인턴십Ⅳ","선","3/4-계절",3],["연구인턴십Ⅴ","선","3/4-계절",3],["자기주도연구Ⅰ","선","3-1,2",3],["자기주도연구Ⅱ","선","3-1,2",3],["자기주도연구Ⅲ","선","3-1,2",3],["딥러닝실제와응용","선","4-1",3],["스마트금융개론","선","4-2",3]],"2025":[["창의공학기초설계","필","1-2",3],["UOS현장실습Ⅰ","선","계절/학기",3],["UOS대체실습Ⅰ","선","계절/학기",3],["공학융복합캡스톤디자인","선","4-2",3],["C언어및실습","선","1-2",3],["프로그래밍언어론","선","2-2",3],["객체지향프로그래밍및실습","선","2-1",3],["선형대수","선","2-1",3],["이산수학","필","2-1",3],["운영체제","필","3-1",3],["데이터통신","선","2-2",3],["컴파일러구성","선","4-1",3],["데이터베이스","선","3-2",3],["인공지능","선","3-2",3],["컴퓨터통신","선","3-1",3],["소프트웨어응용","선","3-2",3],["컴퓨터보안","선","3-1",3],["소프트웨어공학","필","3-2",3],["컴퓨터그래픽스","선","4-2",3],["컴퓨터알고리즘","선","3-1",3],["확률과통계","선","2-1",3],["졸업작품","필","4-1,2",0],["데이터베이스설계","선","4-1",3],["임베디드시스템설계","선","3-2",3],["멀티미디어개론","선","4-1",3],["멀티미디어응용","선","2-1",3],["웹정보시스템","선","4-1",3],["유닉스프로그래밍","선","2-2",3],["윈도우즈프로그래밍","선","3-1",3],["학업설계상담Ⅰ","필","1-1",0],["학업설계상담Ⅱ","필","1-2",0],["자료구조","필","2-2",3],["네트워크보안","선","4-2",3],["마이크로프로세서설계및실습","선","3-2",3],["컴퓨터과학종합설계","필","4-1,2",3],["논리회로및실습","필","2-1",3],["컴퓨터구조론","선","3-1",3],["프로그래밍입문","선","1-1",3],["연구인턴십Ⅰ","선","3-1,2",3],["연구인턴십Ⅱ","선","3-1,2",3],["연구인턴십Ⅲ","선","3-1,2",3],["연구인턴십Ⅳ","선","3/4-계절",3],["연구인턴십Ⅴ","선","3/4-계절",3],["자기주도연구Ⅰ","선","3-1,2",3],["자기주도연구Ⅱ","선","3-1,2",3],["자기주도연구Ⅲ","선","3-1,2",3],["멀티프로세서컴퓨팅","선","4-1",3],["글로벌자기주도연구Ⅰ","선","2-1,2",3],["글로벌자기주도연구Ⅱ","선","2-1,2",3],["글로벌자기주도연구Ⅲ","선","2-1,2",3],["수치해석","선","2-2",3],["컴퓨터과학개론","선","1-1",3],["딥러닝실제와응용","선","4-1",3],["스마트금융개론","선","4-2",3],["콘텐츠창업실무","선","2-1",3],["지능형소프트웨어테스팅","선","4-1",3],["문제해결기법","선","2-2",3],["자연어이해와생성","선","3-1",3]],"2026":[["창의공학기초설계","필","1-2",3],["UOS현장실습Ⅰ","선","계절/학기",3],["UOS대체실습Ⅰ","선","계절/학기",3],["C언어및실습","선","1-2",3],["프로그래밍언어론","선","2-2",3],["객체지향프로그래밍및실습","선","2-1",3],["선형대수","선","2-1",3],["이산수학","필","2-2",3],["운영체제","필","3-1",3],["데이터통신","선","2-2",3],["컴파일러구성","선","4-1",3],["데이터베이스","선","3-2",3],["인공지능","선","2-2",3],["컴퓨터통신","선","3-1",3],["소프트웨어응용","선","3-2",3],["컴퓨터보안","선","3-1",3],["소프트웨어공학","필","3-2",3],["컴퓨터그래픽스","선","4-2",3],["컴퓨터알고리즘","선","3-1",3],["확률과통계","선","2-1",3],["졸업작품","필","4-1,2",0],["임베디드시스템설계","선","3-2",3],["멀티미디어개론","선","4-1",3],["멀티미디어응용","선","2-1",3],["웹정보시스템","선","4-1",3],["유닉스프로그래밍","선","2-2",3],["윈도우즈프로그래밍","선","3-1",3],["학업설계상담Ⅰ","필","1-1",0],["학업설계상담Ⅱ","필","1-2",0],["자료구조","필","2-1",3],["네트워크보안","선","4-2",3],["마이크로프로세서설계및실습","선","3-2",3],["컴퓨터과학종합설계","필","4-1,2",3],["논리회로및실습","필","2-1",3],["컴퓨터구조론","선","3-1",3],["연구인턴십Ⅰ","선","3-1,2",3],["연구인턴십Ⅱ","선","3-1,2",3],["연구인턴십Ⅲ","선","3-1,2",3],["연구인턴십Ⅳ","선","3/4-계절",3],["연구인턴십Ⅴ","선","3/4-계절",3],["자기주도연구Ⅰ","선","3-1,2",3],["자기주도연구Ⅱ","선","3-1,2",3],["자기주도연구Ⅲ","선","3-1,2",3],["멀티프로세서컴퓨팅","선","4-1",3],["글로벌자기주도연구Ⅰ","선","2-1,2",3],["글로벌자기주도연구Ⅱ","선","2-1,2",3],["글로벌자기주도연구Ⅲ","선","2-1,2",3],["컴퓨터과학개론","선","1-1",3],["딥러닝실제와응용","선","4-1",3],["스마트금융개론","선","4-2",3],["콘텐츠창업실무","선","2-1",3],["지능형소프트웨어테스팅","선","4-1",3],["문제해결기법","선","2-2",3],["자연어이해와생성","선","3-1",3],["데이터중심머신러닝","선","2-2",3],["컴퓨터비전","선","3-1",3],["멀티모달AI","선","3-2",3]]};
+const YEARS=Object.keys(DATA);
+function reqFor(y){return DATA[y].filter(r=>r[1]==='필'&&r[0]!=='졸업작품').map(r=>[r[0],r[3]]);}
+function catFor(y){return DATA[y].filter(r=>r[1]==='선').map(r=>[r[0],r[2]]);}
+function parseRows(json){
+  return json.map((r,i)=>{
+    const g=String(r['등급']==null?'':r['등급']).trim().toUpperCase();
+    return {id:i,year:r['학년도'],term:r['학기'],name:String(r['교과목명']||'').trim(),key:canon(r['교과목명']),kind:String(r['교과구분']||''),cr:Number(r['학점'])||0,grade:g,valid:String(r['성적유효여부']||'Y').toUpperCase()!=='N'};
+  }).filter(r=>r.name&&r.valid);
+}
+const isSU=g=>['S','U','P','NP'].includes(g);
+function analyze(rows,act,target,newCr,newGrade,year,totals){
+  const REQ_MAJOR=reqFor(year||'2022'),CATALOG=catFor(year||'2022');totals=totals||{};const TOTAL=totals.total||130,MAJ=totals.major||60;
+  // act: {id:'keep'|'retake'|'forgive'}
+  let forgiven=0,gpaCr=0,gpaPts=0,earned=0;const taken=[];
+  const curCr0={c:0,p:0};
+  for(const r of rows){
+    const a=act[r.id]||'keep';
+    const pts0=GP[r.grade];
+    if(!isSU(r.grade)&&pts0!==undefined){curCr0.c+=r.cr;curCr0.p+=r.cr*pts0;}
+    if(a==='forgive'){forgiven+=r.cr;continue;}
+    let g=r.grade,p=GP[g];
+    if(a==='retake'&&!isSU(g)){g=target;p=GP[g];}
+    if(!isSU(g)&&p!==undefined){gpaCr+=r.cr;gpaPts+=r.cr*p;}
+    const ok=isSU(g)?g!=='U'&&g!=='NP':g!=='F';
+    if(ok){earned+=r.cr;taken.push(r);}
+  }
+  const has=n=>taken.some(t=>t.key===canon(n));
+  const credOf=set=>taken.filter(t=>set.has(t.key)).reduce((s,t)=>s+t.cr,0);
+  const major=taken.filter(t=>t.kind.startsWith('전공')).reduce((s,t)=>s+t.cr,0);
+  const majorReqLeft=REQ_MAJOR.filter(([n])=>!has(n));
+  const majorReqLeftCr=majorReqLeft.reduce((s,x)=>s+x[1],0);
+  const libLeft=REQ_LIB.filter(([n])=>!has(n));
+  const libLeftCr=libLeft.reduce((s,x)=>s+x[1],0);
+  const engSet=L(ENG.map(x=>x[0]));
+  const engHave=credOf(engSet);const engLeft=Math.max(0,8-engHave);
+  const engTaken=taken.filter(t=>engSet.has(t.key)).map(t=>t.name);
+  const engCand=ENG.filter(([n])=>!has(n));
+  const yn=+(year||2022);
+  const COMP=yn<=2023?[['컴퓨터개론',3,true]]:yn<=2025?[['컴퓨터개론',3,true],['프로그래밍입문',3,true]]:[['컴퓨터개론',3,true],['자연공학AISW기초',3,false]];
+  const compNeed=yn<=2023?3:6;
+  const compMissing=COMP.filter(([n])=>!has(n));
+  const comp=COMP.filter(([n])=>has(n)).reduce((s,x)=>s+x[1],0);
+  const compLeft=Math.max(0,compNeed-comp);
+  const math=credOf(MATH),sci=credOf(SCI);
+  const elemCr=credOf(DESIGN_ELEM);
+  const basicDesign=has('창의공학기초설계')?3:0;
+  const finalDesign=has('컴퓨터과학종합설계')?3:0;
+  const majorAfterReq=major+majorReqLeft.filter(([n])=>!n.startsWith('학업설계상담')).reduce((s,x)=>s+x[1],0);
+  const compMajorCr=compMissing.filter(x=>x[2]).reduce((s,x)=>s+x[1],0);
+  const majorLeft60=Math.max(0,MAJ-majorAfterReq-compMajorCr);
+  const remaining=Math.max(0,TOTAL-earned);
+  const fixed=majorReqLeftCr+majorLeft60+engLeft+libLeftCr+compLeft;
+  const free=Math.max(0,remaining-fixed);
+  const takenKeys=new Set(taken.map(t=>t.key));
+  const cand=CATALOG.filter(([n])=>!takenKeys.has(canon(n)));
+  const gpaNow=gpaCr?gpaPts/gpaCr:0;
+  const gpaBase=curCr0.c?curCr0.p/curCr0.c:0;
+  const nc=Math.max(0,Number(newCr)||0);
+  const gpaFinal=(gpaCr+nc)?(gpaPts+nc*(GP[newGrade]||0))/(gpaCr+nc):0;
+  return {earned,remaining,forgiven,gpaBase,gpaNow,gpaFinal,gpaCr,major,majorReqLeft,majorReqLeftCr,libLeft,libLeftCr,engHave,engLeft,engTaken,engCand,math,sci,comp,progHave:has('프로그래밍입문'),compNeed,compLeft,compMissing,elemCr,basicDesign,finalDesign,majorLeft60,majorAfterReq,fixed,free,cand,gpaPts};
+}
+if(typeof module!=='undefined')module.exports={parseRows,analyze,GP,GRADES,DATA,YEARS,reqFor};
+const $=id=>document.getElementById(id);
+$('yr').innerHTML=YEARS.map(y=>`<option value="${y}" ${y==='2022'?'selected':''}>${y}학번</option>`).join('');
+['yr'].forEach(i=>$(i).addEventListener('change',()=>{if(ROWS.length)render();}));
+let ROWS=[],ACT={};
+const fmt=x=>x.toFixed(2);
+function load(f){
+  const rd=new FileReader();
+  rd.onload=e=>{try{
+    const wb=XLSX.read(e.target.result,{type:'array'});
+    let json=null;
+    for(const n of wb.SheetNames){const j=XLSX.utils.sheet_to_json(wb.Sheets[n]);if(j.length&&('교과목명' in j[0])){json=j;break;}}
+    if(!json)throw new Error('교과목명 열을 찾지 못했어요. 성적조회 엑셀이 맞는지 확인해 주세요.');
+    ROWS=parseRows(json);ACT={};$('err').textContent='';$('out').hidden=false;
+    $('tg').innerHTML=GRADES.slice(0,6).map(g=>`<option>${g}</option>`).join('');
+    $('ng').innerHTML=GRADES.slice(0,6).map(g=>`<option ${g==='A0'?'selected':''}>${g}</option>`).join('');
+    $('nc').value=27;buildTable();render();
+  }catch(x){$('err').textContent=x.message;}};
+  rd.readAsArrayBuffer(f);
+}
+const drop=$('drop');
+drop.onclick=()=>$('file').click();
+$('file').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};
+drop.ondragleave=()=>drop.classList.remove('on');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])};
+['tg','ng','nc'].forEach(i=>$(i).addEventListener('change',render));
+function buildTable(){
+  const list=ROWS.filter(r=>!isSU(r.grade)&&GP[r.grade]!==undefined&&(GP[r.grade]<=2.5)).sort((a,b)=>GP[a.grade]-GP[b.grade]);
+  $('tbl').innerHTML='<tr><th>과목</th><th>구분</th><th>학점</th><th>등급</th><th>선택</th></tr>'+list.map(r=>`<tr><td>${r.name}</td><td>${r.kind}</td><td>${r.cr}</td><td>${r.grade}</td><td><select data-id="${r.id}"><option value="keep">유지</option><option value="retake">재수강</option><option value="forgive">학점포기</option></select></td></tr>`).join('');
+  $('tbl').querySelectorAll('select').forEach(s=>s.onchange=()=>{ACT[s.dataset.id]=s.value;render();});
+}
+function status(ok,txt){return `<span class="${ok?'ok':'need'}">${txt}</span>`}
+function render(){
+  const R=analyze(ROWS,ACT,$('tg').value,$('nc').value,$('ng').value,$('yr').value,{total:130,major:60});
+  const fg=ROWS.filter(r=>ACT[r.id]==='forgive').reduce((s,r)=>s+r.cr,0);
+  const rt=ROWS.filter(r=>ACT[r.id]==='retake').length;
+  $('kpi').innerHTML=[
+   ['취득학점',R.earned+' / 130',''],['졸업까지 남은 학점',R.remaining,''],
+   ['현재 평점',fmt(R.gpaBase),'4.5 만점'],['시뮬레이션 평점',fmt(R.gpaNow),`포기 ${fg}학점 · 재수강 ${rt}과목`],
+   ['졸업 시 예상 평점',fmt(R.gpaFinal),`신규 ${$('nc').value}학점 반영`]].map(k=>`<div class="k"><span>${k[0]}</span><b>${k[1]}</b><span>${k[2]}</span></div>`).join('');
+  const bar=(a,b)=>`<div class="bar"><i style="width:${Math.min(100,a/b*100)}%"></i></div>`;
+  const rows=[
+   ['총학점','130',R.earned,R.remaining?`${R.remaining}학점 남음`:'충족',R.remaining===0],
+   ['전문교양 필수 (영어·글쓰기·토론)','8',8-R.libLeftCr,R.libLeft.length?R.libLeft.map(x=>x[0]).join(', ')+' 남음':'충족',!R.libLeft.length],
+   ['공학소양','8',R.engHave,(R.engTaken.length?'인정: '+R.engTaken.join(', ')+' · ':'')+(R.engLeft?`${R.engLeft}학점 남음`:'충족'),!R.engLeft],
+   ['MSC 수학','15',R.math,R.math>=15?'충족':`${15-R.math}학점 남음`,R.math>=15],
+   ['MSC 기초과학','8',R.sci,R.sci>=8?'충족':`${8-R.sci}학점 남음`,R.sci>=8],
+   ['MSC 컴퓨터',String(R.compNeed),R.comp,R.compLeft?R.compMissing.map(x=>x[0]).join(', ')+' 필요':'충족',!R.compLeft],
+   ['전공 (전필+전선)','60',R.major,R.majorLeft60?`종합설계 포함 시 ${R.majorLeft60}학점 더 필요`:'충족',!R.majorLeft60],
+   ['전공필수',reqFor($('yr').value).length+'과목',reqFor($('yr').value).length-R.majorReqLeft.length,R.majorReqLeft.length?R.majorReqLeft.map(x=>x[0]).join(', ')+' 남음':'충족',!R.majorReqLeft.length],
+   ['설계(인증): 기초 3','3',R.basicDesign,R.basicDesign?'충족':'창의공학기초설계 필요',!!R.basicDesign],
+   ['설계(인증): 요소 3','3',Math.min(3,R.elemCr),R.elemCr>=3?'충족':`${3-R.elemCr}학점 필요`,R.elemCr>=3],
+   ['설계(인증): 종합 3','3',R.finalDesign,R.finalDesign?'충족':'컴퓨터과학종합설계 필요',!!R.finalDesign]];
+  $('req').innerHTML='<tr><th>항목</th><th>기준</th><th>현재</th><th>상태</th></tr>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}${/^\d+$/.test(r[1])?bar(r[2],+r[1]):''}</td><td>${status(r[4],r[3])}</td></tr>`).join('');
+  const t=[];
+  t.push(`<p>남은 <b>${R.remaining}학점</b> 중 필수로 채울 것 <b>${R.fixed}학점</b>, 나머지 자유 <b>${R.free}학점</b> (교양·일반선택 등 무엇이든 가능)</p>`);
+  const li=[];
+  R.majorReqLeft.forEach(x=>li.push(`전공필수 <b>${x[0]}</b> ${x[1]}학점`));
+  R.libLeft.forEach(x=>li.push(`교양필수 <b>${x[0]}</b> ${x[1]}학점`));
+  if(R.majorLeft60)li.push(`전공선택 <b>${R.majorLeft60}학점</b> 이상 (아래 후보 중에서)`);
+  if(R.compLeft)li.push(`MSC 컴퓨터 <b>${R.compLeft}학점</b>: ${R.compMissing.map(x=>x[0]).join(', ')}`);
+  if(R.engLeft)li.push(`공학소양 <b>${R.engLeft}학점</b>: ${R.engCand.map(x=>`<span class="chip">${x[0]} ${x[1]}</span>`).join('')}`);
+  t.push(li.length?'<ul><li>'+li.join('</li><li>')+'</li></ul>':'<p class="ok">필수로 남은 항목이 없어요.</p>');
+  t.push(`<details><summary>미이수 전공선택 후보 (선택한 학번 교과과정표의 개설 학기)</summary><div style="margin-top:6px">${R.cand.map(x=>`<span class="chip">${x[0]} · ${x[1]}</span>`).join('')}</div><div class="note">과목명이 바뀐 과목은 같은 과목으로 취급해요(컴퓨터개론→컴퓨터과학개론, 인터넷프로그래밍및실습→문제해결기법, 프로그래밍입문→컴퓨터비전, 데이터베이스설계→데이터중심머신러닝, 수리모형과미분방정식→수치해석 등). 개설 학기는 선택한 해 교과과정표 기준이라 실제 개설과 다를 수 있어요.</div></details>`);
+  if(fg>6)t.push(`<p class="need">학점포기는 최대 6학점이에요 (현재 ${fg}학점 선택)</p>`);
+  $('todo').innerHTML=t.join('');
+}
+
+/* ===== 제작자에게 한마디 (댓글) =====
+   아래 두 값만 본인 수파베이스 프로젝트 값으로 바꾸면 돼요.
+   (수파베이스 > Project Settings > API 에서 Project URL, anon public 키)
+   anon 키는 공개돼도 괜찮은 키예요. 권한은 supabase.sql의 보안 규칙(RLS)이 막아줘요.
+   service_role 키는 절대 여기에 넣지 마세요. */
+const SB_URL='https://YOUR-PROJECT-ID.supabase.co';
+const SB_KEY='YOUR-ANON-PUBLIC-KEY';
+const SB_HEAD={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COOLDOWN=30000;
+$('cmYr').innerHTML+=YEARS.map(y=>`<option value="${y.slice(2)}">${y.slice(2)}학번</option>`).join('');
+$('cmBody').addEventListener('input',()=>{$('cmCount').textContent=$('cmBody').value.length+' / 500';});
+function when(iso){
+  const d=new Date(iso),s=(Date.now()-d)/1000;
+  if(s<60)return '방금';if(s<3600)return Math.floor(s/60)+'분 전';if(s<86400)return Math.floor(s/3600)+'시간 전';if(s<86400*7)return Math.floor(s/86400)+'일 전';
+  return d.toLocaleDateString('ko-KR');
+}
+async function loadComments(){
+  if(SB_URL.includes('YOUR-PROJECT')){$('cmList').innerHTML='<div class="sub">댓글 기능 준비 중이에요.</div>';$('cmSend').disabled=true;return;}
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/comments?select=id,name,cohort,body,reply,created_at&order=created_at.desc&limit=200`,{headers:SB_HEAD});
+    if(!r.ok)throw new Error(r.status);
+    const a=await r.json();
+    $('cmList').innerHTML=a.length?`<div class="sub" style="margin-bottom:4px">댓글 ${a.length}개</div>`+a.map(c=>`<div class="cm"><div class="who">${esc(c.name||'익명')}${c.cohort?` · ${esc(c.cohort)}학번`:''}<span class="when">${when(c.created_at)}</span></div><div class="body">${esc(c.body)}</div>${c.reply?`<div class="rep"><b>제작자 답글</b>${esc(c.reply)}</div>`:''}</div>`).join(''):'<div class="sub">아직 댓글이 없어요. 첫 한마디를 남겨주세요.</div>';
+  }catch(e){$('cmList').innerHTML='<div class="sub">댓글을 불러오지 못했어요. 계산기는 그대로 쓸 수 있어요.</div>';}
+}
+$('cmSend').onclick=async()=>{
+  const body=$('cmBody').value.trim();
+  if(!body){$('cmMsg').textContent='내용을 적어주세요.';return;}
+  let last=0;try{last=+localStorage.getItem('cmLast')||0;}catch(e){}
+  if(Date.now()-last<COOLDOWN){$('cmMsg').textContent='잠시 후에 다시 남겨주세요.';return;}
+  $('cmSend').disabled=true;$('cmMsg').textContent='보내는 중…';
+  try{
+    // 사용자가 입력한 닉네임·학번·내용만 보내요. 성적표 데이터는 보내지 않아요.
+    const r=await fetch(`${SB_URL}/rest/v1/comments`,{method:'POST',headers:{...SB_HEAD,Prefer:'return=minimal'},body:JSON.stringify({name:$('cmName').value.trim().slice(0,20)||null,cohort:$('cmYr').value||null,body:body.slice(0,500)})});
+    if(!r.ok)throw new Error(r.status);
+    try{localStorage.setItem('cmLast',String(Date.now()));}catch(e){}
+    $('cmBody').value='';$('cmCount').textContent='0 / 500';$('cmMsg').textContent='고마워요! 남겨졌어요.';
+    loadComments();
+  }catch(e){$('cmMsg').textContent='보내지 못했어요. 잠시 후 다시 시도해 주세요.';}
+  finally{$('cmSend').disabled=false;}
+};
+loadComments();
+</script></body></html>
