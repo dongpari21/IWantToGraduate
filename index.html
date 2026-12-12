@@ -201,8 +201,8 @@ function render(){
    Publishable key(sb_publishable_…)는 공개돼도 괜찮은 키예요. 권한은 supabase.sql의 보안 규칙(RLS)이 막아줘요.
    Secret key(sb_secret_…)는 절대 여기에 넣지 마세요. RLS를 무시하는 관리자 키예요.
    새 키는 JWT가 아니라서 apikey 헤더로만 보내요(Authorization: Bearer 에 넣지 않음). */
-const SB_URL='https://YOUR-PROJECT-ID.supabase.co';
-const SB_KEY='sb_publishable_YOUR-KEY';
+const SB_URL='https://vaqfcpvzdsgnjaqcsery.supabase.co';
+const SB_KEY='sb_publishable_r9Xa-Kn49jRAc9k6B_ZAtw_W8diSYMB';
 const SB_HEAD={apikey:SB_KEY,'Content-Type':'application/json'};
 const SB_READY=!SB_URL.includes('YOUR-PROJECT')&&SB_KEY.startsWith('sb_publishable_')&&!SB_KEY.includes('YOUR-KEY');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
